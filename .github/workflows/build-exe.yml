@@ -1,0 +1,37 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:          # manual "Run workflow" button
+  workflow_run:               # runs after the unzip workflow succeeds
+    workflows: ["Auto unzip"]
+    types: [completed]
+  push:                       # runs when you edit the code yourself
+    paths:
+      - "stability-program/**"
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: stability-program
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Build EXE
+        run: pyinstaller --onefile --noconsole --collect-data docx --name StabilityManager main.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StabilityManager-windows
+          path: stability-program/dist/StabilityManager.exe
+          if-no-files-found: error
+          
